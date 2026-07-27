@@ -5,7 +5,7 @@
 [![PyPI Downloads](https://img.shields.io/pypi/dm/praasper.svg?label=downloads)](https://pypi.org/project/praasper/)
 ![Python](https://img.shields.io/badge/python-3.10_|_3.11_|_3.12-blue.svg)
 
-**[Setup](#setup)** | **[Usage](#how-to-use)** | **[Mechanism](#mechanism)**
+**[Setup](#setup)** | **[Usage](#how-to-use)** | **[Mechanism](#mechanism)** | **[Changelog](#changelog)**
 
 ***Praasper*** is a speech processing framework designed to help researchers transcribe audio files into word-level timestamps — from a single word to a complete sentence — with high accuracy in both transcription and timestamps.
 
@@ -151,7 +151,7 @@ model = praasper.init_model(infer_mode="api", api_key="sk-...")
 
 **1. Pause-aware chunking.** Long recordings are split into segments (default 15 s) at natural pauses detected by the VAD, placing boundaries at silence-gap midpoints. If no gap is found, the threshold relaxes until a boundary can be placed. This preserves utterance integrity across chunks.
 
-**2. Voice Activity Detection (VAD).** Praasper uses ***Praditor***, a DBSCAN-based detector. The first stage clusters the amplitude envelope to separate speech from silence into broad candidate segments. The second stage applies a sliding-window detector with locally estimated noise thresholds to place onset and offset boundaries at millisecond precision. By default, Praasper auto-calibrates per recording via `effort`:
+**2. Voice Activity Detection (VAD).** Praasper uses ***Praditor***, a DBSCAN-based detector. The first stage clusters the amplitude envelope to separate speech from silence into broad candidate segments. The second stage applies a sliding-window detector with locally estimated noise thresholds to place onset and offset boundaries at millisecond precision. From **0.8.2a1**, that fine scan is vectorized (chunked sliding windows + bit-exact left-to-right means) and segmenting reuses already-loaded audio / equal-cutoff bandpass filters — typically **~4–5×** faster on long files with **identical** boundaries (0-ULP). By default, Praasper auto-calibrates per recording via `effort`:
 
 | Effort    | Stage 1                              | Stage 2                | Total combos |
 |-----------|--------------------------------------|------------------------|:------------:|
@@ -173,6 +173,14 @@ Advanced users can override the auto-calibration by supplying custom VAD paramet
 
 ```bash
 pip install -U praasper
+```
+
+Latest **stable** on PyPI is `0.8.1`. The **0.8.2a1** pre-release (faster VAD / segmenting, same boundaries) is also on PyPI:
+
+```bash
+pip install "praasper==0.8.2a1"
+# or pick up the newest pre-release:
+pip install -U --pre praasper
 ```
 
 > If you have a successful installation and don't care about GPU acceleration, you can stop right here.
@@ -239,6 +247,15 @@ fix to install.
 | I don't want to install anything manually | None — Praasper auto-detects missing ffmpeg and downloads the bundled binary on first `init_model()` |
 | `static-ffmpeg` was uninstalled / blocked | `pip install static-ffmpeg`, then call `init_model()` again |
 
+
+## Changelog
+
+### 0.8.2a1 (2026-07-27)
+
+- **Faster VAD fine-scan and segmenting** (ported from Praditor’s exact-output path): chunked sliding-window scores, bit-exact row means (`add.accumulate`, not `np.sum`), no redundant audio reopen in `segment_audio`, shared bandpass when onset/offset cutoffs match.
+- **Results unchanged**: onset/offset markers and segment endpoints match pre-change output at 0-ULP / same order.
+- Measured on the same long file vs `0.8.1`: ~**4.4×** on a 15 s onset+offset clip pair, ~**4.9×** on full-file `segment_audio` (~168 s audio). Your hardware will vary.
+- Pre-release on PyPI / TestPyPI. Install with `pip install "praasper==0.8.2a1"` (stable `pip install praasper` still resolves to `0.8.1` until a non-alpha is cut).
 
 ## License
 
