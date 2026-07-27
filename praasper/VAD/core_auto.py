@@ -14,6 +14,49 @@ except ImportError:
 # os.environ["PATH"] += os.pathsep + resource_path(f".\\ffmpeg\\{plat}")
 # print(resource_path(f".\\ffmpeg\\{plat}"))
 
+
+def _left_to_right_row_mean(rows):
+    """Match Python sum(row)/len(row) via left-to-right float64 accumulation."""
+    if rows.ndim != 2 or rows.shape[1] == 0:
+        raise ValueError("rows must be a non-empty-width 2D array")
+    return np.add.accumulate(rows, axis=1)[:, -1] / rows.shape[1]
+
+
+def _iter_fine_scan_score_chunks(
+    abs_diff, first_right, n_rights, win_size, ratio, chunk_size=4096,
+):
+    """Yield (base_offset, scores) for consecutive rights using batched sort.
+
+    Scores are bit-identical to legacy:
+      row = abs(arr[r-w:r] - arr[r-w-1:r-1]); sort; keep ratio; sum/len
+    when abs_diff = abs(diff(arr)).
+    """
+    keep = int(win_size * ratio)
+    first_diff = first_right - win_size - 1
+    fast_ok = (
+        n_rights > 0
+        and win_size > 0
+        and keep > 0
+        and first_diff >= 0
+        and first_diff + n_rights + win_size - 1 <= len(abs_diff)
+    )
+    if not fast_ok:
+        raise ValueError("fine-scan span is out of bounds")
+
+    base_off = 0
+    while base_off < n_rights:
+        take = min(chunk_size, n_rights - base_off)
+        start = first_diff + base_off
+        end = start + take + win_size - 1
+        base = abs_diff[start:end]
+        wins = np.lib.stride_tricks.sliding_window_view(base, win_size)
+        block = np.array(wins, copy=True)
+        block.sort(axis=1)
+        scores = _left_to_right_row_mean(block[:, :keep])
+        yield base_off, scores
+        base_off += take
+
+
 def autoPraditorWithTimeRange(params, audio_obj, which_set, stime=0, etime=-1, verbose=False, pre_filtered=None):
     params = copy.deepcopy(params)
     if etime == -1:
@@ -81,6 +124,9 @@ def autoPraditor(params, audio_obj, which_set, verbose=False, pre_filtered=None)
     # warning or auto change?
     if which_set == "offset":
         _audio_arr_filtered = np.flip(_audio_arr_filtered)
+
+    # Precompute adjacent abs-diff once for exact fine-scan batching.
+    _abs_diff = np.abs(np.diff(_audio_arr_filtered))
 
     # max_frm_num = len(_audio_arr_filtered)
     _audio_arr_ds = _audio_arr_filtered.reshape((len(_audio_arr_filtered) // _dsFactor, _dsFactor))
@@ -266,39 +312,95 @@ def autoPraditor(params, audio_obj, which_set, verbose=False, pre_filtered=None)
         __countDSTime = -1
 
         _final_answer = None
-        while __ref_midpoint + __countDSTime < __ref_midpoint_next:  # 遍历从midpoint到next midpoint之间的每一帧
-            __countDSTime += 1
-
-            __left_boundary = __ref_midpoint + __countDSTime - params["win_size"]
-            __right_boundary = __ref_midpoint + __countDSTime
-
-
+        __first_right = __ref_midpoint
+        # Legacy loop starts countDSTime=-1, so when midpoint==next it still
+        # enters once (right=midpoint). When midpoint>next it usually does not.
+        if __ref_midpoint < __ref_midpoint_next:
+            __n_rights = __ref_midpoint_next - __ref_midpoint
+        elif __ref_midpoint == __ref_midpoint_next:
+            __n_rights = 1
+        else:
+            __n_rights = 0
+        __use_fast = False
+        __chunk_iter = None
+        if __n_rights > 0:
             try:
-                __raw_value = abs(_audio_arr_filtered[__left_boundary:__right_boundary] - _audio_arr_filtered[__left_boundary-1:__right_boundary-1])
+                __chunk_iter = _iter_fine_scan_score_chunks(
+                    _abs_diff,
+                    __first_right,
+                    __n_rights,
+                    params["win_size"],
+                    params["ratio"],
+                )
+                __first_chunk = next(__chunk_iter)
+                __use_fast = True
+            except StopIteration:
+                __use_fast = False
+                __chunk_iter = None
+                __first_chunk = None
             except ValueError:
-                break
-            __raw_value.sort()
-            __raw_value = __raw_value[:int(len(__raw_value) * params["ratio"])]
+                __use_fast = False
+                __chunk_iter = None
+                __first_chunk = None
 
-            __y1_value = sum(__raw_value)/len(__raw_value)
+        if __use_fast:
+            def __all_chunks():
+                yield __first_chunk
+                yield from __chunk_iter
 
-            if __y1_value > __y1_threshold:
+            __done = False
+            for __base_off, __scores in __all_chunks():
+                if __done:
+                    break
+                for __i, __y1_value in enumerate(__scores):
+                    __countDSTime = __base_off + __i
+                    if __y1_value > __y1_threshold:
+                        __countValidPiece += 1
+                    else:
+                        __countBadPiece += 1  # params["penalty"]
 
-                __countValidPiece += 1
-            else:
-                __countBadPiece += 1 #params["penalty"]
+                    if __countValidPiece - __countBadPiece * params["penalty"] <= 0:
+                        __countValidPiece = 0
+                        __countBadPiece = 0
+                    elif __countValidPiece - __countBadPiece >= params["numValid"]:
+                        _final_answer = __ref_midpoint + __countDSTime - __countValidPiece - __countBadPiece
+                        if which_set == "offset":
+                            _final_answer = len(_audio_arr_filtered) - (_final_answer + len(_audio_arr_filtered) % _dsFactor)
+                        _answer_frames.append(_final_answer)
+                        __done = True
+                        break
+        else:
+            while __ref_midpoint + __countDSTime < __ref_midpoint_next:  # 遍历从midpoint到next midpoint之间的每一帧
+                __countDSTime += 1
 
-            if __countValidPiece - __countBadPiece * params["penalty"]  <= 0:
-                __countValidPiece = 0
-                __countBadPiece = 0
+                __left_boundary = __ref_midpoint + __countDSTime - params["win_size"]
+                __right_boundary = __ref_midpoint + __countDSTime
 
-            elif __countValidPiece - __countBadPiece >= params["numValid"]:
-                _final_answer = __ref_midpoint + __countDSTime - __countValidPiece - __countBadPiece
+                try:
+                    __raw_value = abs(_audio_arr_filtered[__left_boundary:__right_boundary] - _audio_arr_filtered[__left_boundary-1:__right_boundary-1])
+                except ValueError:
+                    break
+                __raw_value.sort()
+                __raw_value = __raw_value[:int(len(__raw_value) * params["ratio"])]
 
-                if which_set == "offset":
-                    _final_answer = len(_audio_arr_filtered) - (_final_answer +  len(_audio_arr_filtered) % _dsFactor)
-                _answer_frames.append(_final_answer)
-                break
+                __y1_value = sum(__raw_value)/len(__raw_value)
+
+                if __y1_value > __y1_threshold:
+                    __countValidPiece += 1
+                else:
+                    __countBadPiece += 1 #params["penalty"]
+
+                if __countValidPiece - __countBadPiece * params["penalty"]  <= 0:
+                    __countValidPiece = 0
+                    __countBadPiece = 0
+
+                elif __countValidPiece - __countBadPiece >= params["numValid"]:
+                    _final_answer = __ref_midpoint + __countDSTime - __countValidPiece - __countBadPiece
+
+                    if which_set == "offset":
+                        _final_answer = len(_audio_arr_filtered) - (_final_answer +  len(_audio_arr_filtered) % _dsFactor)
+                    _answer_frames.append(_final_answer)
+                    break
         
         
         # if _final_answer is None:
