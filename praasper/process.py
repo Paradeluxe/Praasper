@@ -36,25 +36,31 @@ def purify_text(text):
 
 
 def segment_audio(audio_obj, segment_duration=15, min_pause=0.2, params="folder", verbose=False, file_info=""):
-    wav_path = audio_obj.fpath
+    wav_path = getattr(audio_obj, "fpath", None)
     if verbose:
-        print(f"[{show_elapsed_time()}] ({os.path.basename(wav_path)}) Start segmentation (<= {segment_duration}s)...")
+        name = os.path.basename(wav_path) if wav_path else "<memory>"
+        print(f"[{show_elapsed_time()}] ({name}) Start segmentation (<= {segment_duration}s)...")
 
+    # Keep the caller's already-loaded ReadSound; do not reopen from disk.
+    if isinstance(params, str) and params in {"file", "folder"} and not wav_path:
+        raise ValueError(f"params={params!r} requires audio_obj.fpath")
 
-    audio_obj = ReadSound(wav_path)
-
-    folder_param_path = os.path.join(os.path.dirname(wav_path), "params_vad.txt")
-    file_txt_path = os.path.splitext(wav_path)[0] + "_vad.txt"
+    folder_param_path = (
+        os.path.join(os.path.dirname(wav_path), "params_vad.txt") if wav_path else None
+    )
+    file_txt_path = (
+        os.path.splitext(wav_path)[0] + "_vad.txt" if wav_path else None
+    )
 
     match params:
         case "file":
-            if os.path.exists(file_txt_path):
+            if file_txt_path and os.path.exists(file_txt_path):
                 with open(file_txt_path, "r") as f:
                     params = eval(f.read())
             else:
                 params = default_params
         case "folder":
-            if os.path.exists(folder_param_path):
+            if folder_param_path and os.path.exists(folder_param_path):
                 with open(folder_param_path, "r") as f:
                     params = eval(f.read())
             else:
@@ -87,8 +93,7 @@ def segment_audio(audio_obj, segment_duration=15, min_pause=0.2, params="folder"
         while end <= total_length:
             segment = audio_obj[start:end]
             # print(type(segment) == type(audio_obj))
-            onsets = autoPraditorWithTimeRange(params, segment, "onset", verbose=False)
-            offsets = autoPraditorWithTimeRange(params, segment, "offset", verbose=False)
+            onsets, offsets = autoPraditorBoth(params, segment, verbose=False)
             # print()
             # print(start, end)
             # print(onsets, offsets, total_length)
@@ -191,8 +196,7 @@ def get_vad(wav_path, min_pause=0.2, params="folder", if_save=False, verbose=Fal
     # print(params)
 
 
-    onsets = autoPraditorWithTimeRange(params, audio_obj, "onset", verbose=False)
-    offsets = autoPraditorWithTimeRange(params, audio_obj, "offset", verbose=False)
+    onsets, offsets = autoPraditorBoth(params, audio_obj, verbose=False)
 
     onsets = sorted(onsets)
     offsets = sorted(offsets)

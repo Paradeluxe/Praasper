@@ -70,6 +70,43 @@ def autoPraditorWithTimeRange(params, audio_obj, which_set, stime=0, etime=-1, v
     return ans_tps
 
 
+
+
+def autoPraditorBoth(params, audio_obj, verbose=False):
+    """Run onset+offset; reuse one bandpass when cutoffs match."""
+    params = copy.deepcopy(params)
+    onset = params.get("onset", {})
+    offset = params.get("offset", {})
+
+    def _cut(d, key):
+        v = d.get(key, 0)
+        try:
+            return float(eval(v) if isinstance(v, str) else v)
+        except Exception:
+            return float(v)
+
+    c_on = (_cut(onset, "cutoff0"), _cut(onset, "cutoff1"))
+    c_off = (_cut(offset, "cutoff0"), _cut(offset, "cutoff1"))
+
+    if c_on == c_off:
+        pre_filtered = bandpass_filter(
+            np.array(audio_obj.get_array_of_samples()),
+            lowcut=c_on[0],
+            highcut=c_on[1],
+            fs=audio_obj.frame_rate,
+        )
+        on = autoPraditorWithTimeRange(
+            params, audio_obj, "onset", verbose=verbose, pre_filtered=pre_filtered,
+        )
+        off = autoPraditorWithTimeRange(
+            params, audio_obj, "offset", verbose=verbose, pre_filtered=pre_filtered,
+        )
+    else:
+        on = autoPraditorWithTimeRange(params, audio_obj, "onset", verbose=verbose)
+        off = autoPraditorWithTimeRange(params, audio_obj, "offset", verbose=verbose)
+    return on, off
+
+
 def autoPraditor(params, audio_obj, which_set, verbose=False, pre_filtered=None):
     # 导入数据，并且遵循一定之格式
     for xset in params:
