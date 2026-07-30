@@ -1,5 +1,6 @@
 from funasr import AutoModel
 from funasr.utils.postprocess_utils import lang_dict, emoji_dict, emo_set, event_set
+import threading
 try:
     from .utils import show_elapsed_time
 except ImportError:
@@ -10,6 +11,7 @@ class SelectWord:
     def __init__(self, model: str="FunAudioLLM/Fun-ASR-Nano-2512", infer_mode: str="local", vad_model: str="fsmn-vad", device: str="auto", api_key: str=None, cache_dir: str=None):
         self.api_key = api_key
         self.kwargs = {}
+        self._inference_lock = threading.Lock()
 
         if infer_mode == "api":
             # ── DashScope API ──
@@ -37,13 +39,19 @@ class SelectWord:
                 'D:/.cache/modelscope/models/FunAudioLLM/Fun-ASR-Nano-2512',  # Windows
                 '/home/maria/.cache/modelscope/hub/models/FunAudioLLM/Fun-ASR-Nano-2512',  # WSL
             ])
+            # Prefer MODELSCOPE_CACHE when set (portable; no machine-specific hardcode).
+            ms_cache = os.environ.get("MODELSCOPE_CACHE")
+            if ms_cache:
+                local_paths.insert(0, os.path.join(ms_cache, "models/FunAudioLLM/Fun-ASR-Nano-2512"))
+                local_paths.insert(1, os.path.join(ms_cache, "hub/models/FunAudioLLM/Fun-ASR-Nano-2512"))
+
             model_path = model
             for lp in local_paths:
                 if os.path.exists(os.path.join(lp, 'model.pt')):
                     model_path = lp
                     print(f"[{show_elapsed_time()}] Using cached model: {lp}")
                     break
-            
+
             self.model, self.kwargs = FunASRNano.from_pretrained(
                 model=model_path,
                 disable_pbar=True,
@@ -74,12 +82,14 @@ class SelectWord:
         if self.infer_mode == "dashscope":
             return self._dashscope_transcribe(input_path)
         elif self.infer_mode == "direct":
-            res = self.model.inference(data_in=[input_path], **self.kwargs)
+            with self._inference_lock:
+                res = self.model.inference(data_in=[input_path], **self.kwargs)
         else:
-            res = self.model.generate(
-                input=input_path,
-                use_itn=False,
-            )
+            with self._inference_lock:
+                res = self.model.generate(
+                    input=input_path,
+                    use_itn=False,
+                )
         return res
 
     def _dashscope_transcribe(self, input_path):
