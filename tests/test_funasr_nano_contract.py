@@ -151,3 +151,14 @@ def test_shared_model_concurrent_inference_is_stable():
         assert [item[0] for item in parallel] == [item[0] for item in serial]
         assert [item[1] for item in parallel] == [item[1] for item in serial]
         assert [item[2] for item in parallel] == [item[2] for item in serial]
+
+
+import re
+
+
+def test_runtime_and_wheel_metadata_pin_same_funasr():
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    setup_text = (ROOT / "setup.py").read_text(encoding="utf-8")
+    expected = f"funasr=={BASELINE['candidate_funasr']}"
+    assert expected in requirements.splitlines()
+    assert re.search(rf"['\"]{re.escape(expected)}['\"]", setup_text)
