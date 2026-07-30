@@ -29,21 +29,21 @@ class SelectWord:
             print(f"[{show_elapsed_time()}] ASR backend: FunASR-Nano (local, {self.device})")
             from funasr.models.fun_asr_nano.model import FunASRNano
             
-            # Check for local cache first
+            # Check for local cache first (portable: cache_dir, MODELSCOPE_CACHE, home default).
             import os
+            from pathlib import Path
+
             local_paths = []
             if cache_dir:
                 local_paths.append(os.path.join(cache_dir, 'models/FunAudioLLM/Fun-ASR-Nano-2512'))
                 local_paths.append(os.path.join(cache_dir, 'hub/models/FunAudioLLM/Fun-ASR-Nano-2512'))
-            local_paths.extend([
-                'D:/.cache/modelscope/models/FunAudioLLM/Fun-ASR-Nano-2512',  # Windows
-                '/home/maria/.cache/modelscope/hub/models/FunAudioLLM/Fun-ASR-Nano-2512',  # WSL
-            ])
-            # Prefer MODELSCOPE_CACHE when set (portable; no machine-specific hardcode).
             ms_cache = os.environ.get("MODELSCOPE_CACHE")
             if ms_cache:
-                local_paths.insert(0, os.path.join(ms_cache, "models/FunAudioLLM/Fun-ASR-Nano-2512"))
-                local_paths.insert(1, os.path.join(ms_cache, "hub/models/FunAudioLLM/Fun-ASR-Nano-2512"))
+                local_paths.append(os.path.join(ms_cache, "models/FunAudioLLM/Fun-ASR-Nano-2512"))
+                local_paths.append(os.path.join(ms_cache, "hub/models/FunAudioLLM/Fun-ASR-Nano-2512"))
+            home_ms = Path.home() / ".cache" / "modelscope"
+            local_paths.append(str(home_ms / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512"))
+            local_paths.append(str(home_ms / "hub" / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512"))
 
             model_path = model
             for lp in local_paths:

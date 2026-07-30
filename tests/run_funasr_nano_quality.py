@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import statistics
 from pathlib import Path
 
@@ -10,7 +11,19 @@ from tests.funasr_nano_helpers import validate_timestamps
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "test_audio/words"
-MODELSCOPE_CACHE = Path(r"E:/modelscope_cache")
+
+
+def resolve_modelscope_cache():
+    env = os.environ.get("MODELSCOPE_CACHE")
+    if env:
+        return Path(env)
+    home = Path.home() / ".cache" / "modelscope"
+    for root in (home, home / "hub"):
+        if (root / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512" / "model.pt").exists():
+            return root
+        if (root / "hub" / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512" / "model.pt").exists():
+            return root
+    return home
 
 
 def labelled_chars(textgrid_path):
@@ -55,7 +68,8 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--only", default=None)
     args = parser.parse_args()
-    model = SelectWord(device="cuda:0", cache_dir=str(MODELSCOPE_CACHE))
+    cache = resolve_modelscope_cache()
+    model = SelectWord(device="cuda:0", cache_dir=str(cache))
     wavs = sorted(CASES.glob("*.wav"))
     # Only evaluate clips that have a matching labelled TextGrid.
     wavs = [

@@ -187,11 +187,38 @@ pip install -U --pre praasper
 
 ## GPU Acceleration (Windows/Linux)
 
-**Praasper** uses `Fun-ASR-Nano` from [FunASR](https://github.com/modelscope/funasr) as the default local ASR engine.
+**Praasper** uses `Fun-ASR-Nano` from [FunASR](https://github.com/modelscope/funasr) as the default local ASR engine (`funasr==1.3.30`).
 Cloud ASR is also available via DashScope (`infer_mode="api"`).
 
 > FunASR needs a GPU build of `torch` for CUDA acceleration. Praasper auto-detects your hardware
 > at startup — if it finds a GPU driver but no CUDA torch, it prints the exact `pip` command you need.
+
+### ASR model cache (local Fun-ASR-Nano)
+
+On first local run, Fun-ASR-Nano weights download via ModelScope into the default user cache
+(typically `~/.cache/modelscope`). To control where weights live — for example a larger disk or a
+shared machine cache — use either:
+
+1. **`cache_dir`** on `init_model(...)` / `SelectWord(...)`, or
+2. **`MODELSCOPE_CACHE`** environment variable (ModelScope root; Praasper also honors it when
+   resolving a local Nano checkpoint).
+
+Example:
+
+```bash
+# Windows PowerShell
+$env:MODELSCOPE_CACHE = "D:\model-cache\modelscope"
+
+# bash / Git Bash
+export MODELSCOPE_CACHE="/path/to/modelscope-cache"
+```
+
+```python
+model = praasper.init_model(device="cuda", cache_dir=r"D:\model-cache\modelscope")
+```
+
+Praasper looks for `models/FunAudioLLM/Fun-ASR-Nano-2512/model.pt` (and the `hub/models/...`
+layout) under that root. Point the cache at an already-downloaded tree to avoid a second download.
 
 - **macOS**: CPU only.
 - **Windows/Linux**: CUDA → CPU fallback.

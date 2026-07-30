@@ -2,6 +2,7 @@ import hashlib
 import importlib.metadata
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -11,9 +12,34 @@ BASELINE = json.loads(
     (ROOT / "tests/fixtures/funasr_nano/baseline.json").read_text(encoding="utf-8")
 )
 EXPECTED_FUNASR = os.environ.get("PRAASPER_EXPECTED_FUNASR", BASELINE["baseline_funasr"])
-# Use the E: ModelScope cache only. Never fall back to C:\Users\...\ .cache\modelscope.
-MODELSCOPE_CACHE = Path(BASELINE.get("model_cache_root", r"E:/modelscope_cache"))
-MODEL_DIR = MODELSCOPE_CACHE / "models/FunAudioLLM/Fun-ASR-Nano-2512"
+
+
+def resolve_modelscope_cache():
+    """Portable cache root: env first, then ModelScope defaults. No machine-specific paths."""
+    env = os.environ.get("MODELSCOPE_CACHE")
+    if env:
+        return Path(env)
+    home = Path.home()
+    candidates = [
+        home / ".cache" / "modelscope",
+        home / ".cache" / "modelscope" / "hub",
+    ]
+    for root in candidates:
+        probe = root / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512" / "model.pt"
+        if probe.exists():
+            return root
+        probe = root / "hub" / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512" / "model.pt"
+        if probe.exists():
+            return root
+    return candidates[0]
+
+
+MODELSCOPE_CACHE = resolve_modelscope_cache()
+MODEL_DIR_CANDIDATES = [
+    MODELSCOPE_CACHE / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512",
+    MODELSCOPE_CACHE / "hub" / "models" / "FunAudioLLM" / "Fun-ASR-Nano-2512",
+]
+MODEL_DIR = next((p for p in MODEL_DIR_CANDIDATES if (p / "model.pt").exists()), MODEL_DIR_CANDIDATES[0])
 MODEL_PT = MODEL_DIR / "model.pt"
 MODEL_MSC = MODEL_DIR / ".msc"
 HISTORY_WAV = ROOT / "test_audio/words/01-4_历史_82.8_84.2s.wav"
@@ -121,7 +147,6 @@ GPU_CASES = [
 @pytest.mark.gpu
 def test_shared_model_concurrent_inference_is_stable():
     import concurrent.futures
-    import re
 
     import torch
 
@@ -151,9 +176,6 @@ def test_shared_model_concurrent_inference_is_stable():
         assert [item[0] for item in parallel] == [item[0] for item in serial]
         assert [item[1] for item in parallel] == [item[1] for item in serial]
         assert [item[2] for item in parallel] == [item[2] for item in serial]
-
-
-import re
 
 
 def test_runtime_and_wheel_metadata_pin_same_funasr():
