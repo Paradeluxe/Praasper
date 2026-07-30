@@ -20,10 +20,13 @@ def labelled_chars(textgrid_path):
 
 
 def evaluate_case(model, wav_path):
+    from scipy.io import wavfile
+
     target = labelled_chars(wav_path.with_name(wav_path.stem + "_with_answers.TextGrid"))
+    sample_rate, samples = wavfile.read(str(wav_path))
+    duration = len(samples) / float(sample_rate)
     raw, _ = model.transcribe(str(wav_path))
     result = raw[0]
-    duration = max(item.maxTime for item in target)
     predicted = result["ctc_timestamps"]
     validate_timestamps(predicted, duration_seconds=duration)
     errors = []
