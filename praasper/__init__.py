@@ -1109,5 +1109,5 @@ class init_model:
         print("Resources released successfully")
 
 # 导出clear_resources函数
-__version__ = '0.8.2a1'
+__version__ = '0.8.2a2'
 __all__ = ['init_model', 'clear_resources']

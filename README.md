@@ -175,10 +175,10 @@ Advanced users can override the auto-calibration by supplying custom VAD paramet
 pip install -U praasper
 ```
 
-Latest **stable** on PyPI is `0.8.1`. The **0.8.2a1** pre-release (faster VAD / segmenting, same boundaries) is also on PyPI:
+Latest **stable** on PyPI is `0.8.1`. The **0.8.2a2** pre-release (faster VAD / segmenting, same boundaries) is also on PyPI:
 
 ```bash
-pip install "praasper==0.8.2a1"
+pip install "praasper==0.8.2a2"
 # or pick up the newest pre-release:
 pip install -U --pre praasper
 ```
@@ -277,12 +277,16 @@ fix to install.
 
 ## Changelog
 
+### 0.8.2a2 (2026-07-31)
+- Pin `funasr==1.3.8` (best short-clip CTC MAE tier before 1.3.9 audio-load regression). Nano weights unchanged.
+- Pre-release on TestPyPI. Install with `pip install "praasper==0.8.2a2"`.
+
 ### 0.8.2a1 (2026-07-27)
 
 - **Faster VAD fine-scan and segmenting** (ported from Praditor’s exact-output path): chunked sliding-window scores, bit-exact row means (`add.accumulate`, not `np.sum`), no redundant audio reopen in `segment_audio`, shared bandpass when onset/offset cutoffs match.
 - **Results unchanged**: onset/offset markers and segment endpoints match pre-change output at 0-ULP / same order.
 - Measured on the same long file vs `0.8.1`: ~**4.4×** on a 15 s onset+offset clip pair, ~**4.9×** on full-file `segment_audio` (~168 s audio). Your hardware will vary.
-- Pre-release on PyPI / TestPyPI. Install with `pip install "praasper==0.8.2a1"` (stable `pip install praasper` still resolves to `0.8.1` until a non-alpha is cut).
+- Pre-release on PyPI / TestPyPI. Install with `pip install "praasper==0.8.2a2"` (stable `pip install praasper` still resolves to `0.8.1` until a non-alpha is cut).
 
 ## License
 
