@@ -187,7 +187,7 @@ pip install -U --pre praasper
 
 ## GPU Acceleration (Windows/Linux)
 
-**Praasper** uses `Fun-ASR-Nano` from [FunASR](https://github.com/modelscope/funasr) as the default local ASR engine (`funasr==1.3.30`).
+**Praasper** uses `Fun-ASR-Nano` from [FunASR](https://github.com/modelscope/funasr) as the default local ASR engine (`funasr==1.3.8`).
 Cloud ASR is also available via DashScope (`infer_mode="api"`).
 
 > FunASR needs a GPU build of `torch` for CUDA acceleration. Praasper auto-detects your hardware

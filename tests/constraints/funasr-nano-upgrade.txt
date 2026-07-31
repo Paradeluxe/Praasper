@@ -1,4 +1,4 @@
-funasr==1.3.30
+funasr==1.3.8
 # Keep modern Numba on Python 3.12; funasr→umap-learn→pynndescent otherwise
 # resolves to an ancient llvmlite that cannot build on 3.12.
 llvmlite==0.47.0
