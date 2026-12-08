@@ -8,7 +8,7 @@
 <a href="https://psi-agent.dev/grinder" aria-label="Get Grinder on PSI">
   <picture>
     <source media="(max-width: 560px)" srcset="promote/grinder-product-banner-mobile.png">
-    <img src="promote/grinder-product-banner.png" alt="Grinder — Automatic boundaries. Zero manual coding. Drop in audio for hands-free tiers and transcripts locally." width="1200" height="280">
+    <img src="promote/grinder-product-banner.png" alt="Grinder — Automatic boundaries. Zero manual coding. Drop in audio for hands-free tiers and transcripts locally.">
   </picture>
 </a>
 
