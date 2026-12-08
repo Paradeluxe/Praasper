@@ -5,6 +5,13 @@
 [![PyPI Downloads](https://img.shields.io/pypi/dm/praasper.svg?label=downloads)](https://pypi.org/project/praasper/)
 ![Python](https://img.shields.io/badge/python-3.10_|_3.11_|_3.12-blue.svg)
 
+<a href="https://psi-agent.dev/grinder" aria-label="Get Grinder on PSI">
+  <picture>
+    <source media="(max-width: 560px)" srcset="promote/grinder-product-banner-mobile.png">
+    <img src="promote/grinder-product-banner.png" alt="Grinder — Automatic boundaries. Zero manual coding. Drop in audio for hands-free tiers and transcripts locally." width="1200" height="280">
+  </picture>
+</a>
+
 **[Setup](#setup)** | **[Usage](#how-to-use)** | **[Mechanism](#mechanism)** | **[Changelog](#changelog)**
 
 ***Praasper*** is a speech processing framework designed to help researchers transcribe audio files into word-level timestamps — from a single word to a complete sentence — with high accuracy in both transcription and timestamps.
