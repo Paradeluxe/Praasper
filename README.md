@@ -12,7 +12,7 @@
   </picture>
 </a>
 
-**[Setup](#setup)** | **[Usage](#how-to-use)** | **[Mechanism](#mechanism)** | **[Changelog](#changelog)**
+**[Setup](#setup)** | **[Usage](#how-to-use)** | **[Mechanism](#mechanism)** | **[Changelog](#changelog)** | **[Paper](https://doi.org/10.3758/s13428-026-03273-w)**
 
 ***Praasper*** is a speech processing framework designed to help researchers transcribe audio files into word-level timestamps — from a single word to a complete sentence — with high accuracy in both transcription and timestamps.
 
