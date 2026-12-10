@@ -307,3 +307,13 @@ Praasper is **dual-licensed** under AGPL v3 + a commercial license ([LICENSE](./
   license to waive AGPL terms.
 
 See [COMMERCIAL-LICENSE.md](./COMMERCIAL-LICENSE.md) for details.
+
+## Citation
+
+If you use **Praasper** in your research, please cite the following paper:
+
+```
+Liu, Z., Yamashita, T. & Zhang, H. Praasper: VAD-enhanced automatic speech annotation for psycholinguistic research. Behav Res 59, 23 (2027). https://doi.org/10.3758/s13428-026-03273-w
+```
+
+Published online 9 December 2026.
