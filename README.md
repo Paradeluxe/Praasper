@@ -5,10 +5,10 @@
 [![PyPI Downloads](https://img.shields.io/pypi/dm/praasper.svg?label=downloads)](https://pypi.org/project/praasper/)
 ![Python](https://img.shields.io/badge/python-3.10_|_3.11_|_3.12-blue.svg)
 
-<a href="https://psi-agent.dev/grinder" aria-label="Get Grinder on PSI">
+<a href="https://psi-agent.dev/grinder" aria-label="Download Grinder on PSI">
   <picture>
     <source media="(max-width: 560px)" srcset="promote/grinder-product-banner-mobile.png">
-    <img src="promote/grinder-product-banner.png" alt="Grinder — Automatic boundaries. Zero manual coding. Drop in audio for hands-free tiers and transcripts locally.">
+    <img src="promote/grinder-product-banner.png" alt="Grinder — Zero tuning. One-click auto run. Skip 18 manual sliders. Auto speech tiers and transcripts, locally.">
   </picture>
 </a>
 
