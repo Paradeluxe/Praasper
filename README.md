@@ -7,6 +7,8 @@
 
 <a href="https://psi-agent.dev/grinder" aria-label="Download Grinder on PSI">
   <picture>
+    <source media="(prefers-color-scheme: dark) and (max-width: 560px)" srcset="promote/grinder-product-banner-mobile-dark.png">
+    <source media="(prefers-color-scheme: dark)" srcset="promote/grinder-product-banner-dark.png">
     <source media="(max-width: 560px)" srcset="promote/grinder-product-banner-mobile.png">
     <img src="promote/grinder-product-banner.png" alt="Grinder — Zero tuning. One-click auto run. Skip 18 parameters. Speech tiers and transcripts, locally.">
   </picture>
